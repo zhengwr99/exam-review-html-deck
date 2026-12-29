@@ -1,0 +1,160 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>讲评课件骨架 · deck_skeleton</title>
+<style>
+/* 硬口径: 1920x1080 舞台等比缩放; 纸感装帧; 学生可见字>=40 */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#20242c;overflow:hidden}
+math{math-style:normal}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;background:#fbf7ef;background-image:radial-gradient(#e6dcc6 5.5%,transparent 6%);background-size:26px 26px;font-family:"Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;color:#0f1d33}
+.slide{position:absolute;inset:0;display:none;padding:0 72px}
+.slide.on{display:block;animation:none!important}
+.slide::before{content:"";position:absolute;left:30px;top:30px;width:26px;height:26px;border-left:2px solid #96620a;border-top:2px solid #96620a;opacity:.75}
+.slide::after{content:"";position:absolute;right:30px;bottom:30px;width:26px;height:26px;border-right:2px solid #96620a;border-bottom:2px solid #96620a;opacity:.75}
+.slide[data-qn]::marker{content:none}
+.ghost{position:absolute;right:56px;bottom:8px;font-size:200px;font-weight:900;color:#0f1d33;opacity:.05;z-index:0;pointer-events:none}
+/* 顶栏 48: 徽章+题型分值 | 状态名 | (进度线贴顶栏下沿) */
+#top{position:absolute;left:0;top:0;width:1920px;height:48px;display:flex;align-items:center;gap:16px;padding:0 72px;z-index:5}
+#badge{width:40px;height:40px;border-radius:8px;background:#0e5a54;color:#fff;font-size:25px;font-weight:800;display:flex;align-items:center;justify-content:center}
+#kind{font-size:36px;font-weight:700}
+#stname{margin-left:auto;font-size:36px;display:flex;align-items:center;gap:10px}
+#stname::before{content:"";width:10px;height:10px;background:#96620a}
+#prog{position:absolute;left:0;top:48px;height:3px;background:#96620a;width:0;z-index:6}
+#progtrack{position:absolute;left:0;top:48px;height:3px;width:1920px;background:#e6dcc6;z-index:5}
+/* 底栏 56 透明页码 */
+#bot{position:absolute;right:72px;bottom:10px;font-size:36px;z-index:5}
+#bot b{color:#96620a;font-weight:800}#bot span{color:#6b6252;font-weight:700}
+/* 题干卡: radius6 无投影 1px 边 + 顶 3px 墨青压边; 锁卡 data-lock 翻页零位移 */
+.card{position:relative;margin-top:56px;background:#fff;border:1px solid #e2d7bf;border-top:3px solid #0e5a54;border-radius:6px;padding:18px 28px;font-size:46px;line-height:1.3;z-index:2}
+.cond{margin-top:8px;display:flex;gap:14px;font-size:44px;z-index:2;position:relative}
+.cond .chip{background:#1565c0;color:#fff;border-radius:6px;padding:2px 14px;font-size:36px;align-self:flex-start}
+.cond .chip.ask{background:#0f1d33}
+/* 主图区: 白卡+内缩发丝金框; 衬边只上/左/右扩 */
+.figbox{position:relative;background:#fff;border:1px solid #e2d7bf;margin:8px auto 0;z-index:1}
+.figbox::before{content:"";position:absolute;left:-14px;right:-14px;top:-14px;bottom:0;background:#fff;border:1px solid #e6dcc6;z-index:-1}
+.figbox::after{content:"";position:absolute;inset:8px;border:1px solid #96620a;opacity:.32;pointer-events:none}
+.cap{font-size:36px;color:#6b6252;margin-top:10px;display:flex;align-items:center;gap:10px}
+.cap::before{content:"";width:3px;height:22px;background:#96620a}
+/* 焦点分层: 讲解/答案态压暗题干卡与图; 一页一处最亮 */
+.slide[data-focus="fig"] .card,.slide[data-focus="ans"] .card{opacity:.38}
+.slide[data-focus="ans"] .figbox{opacity:.8}
+/* 答案区: 单栏<=1500; 行距变量构建期写死; 固定槽排除 */
+.col1{max-width:1500px;margin:24px auto 0;display:flex;flex-direction:column;row-gap:var(--agap,8px);z-index:2;position:relative}
+.row{min-height:max(58px,calc(var(--afs,44px) * var(--alh,1.2)));font-size:var(--afs,44px);display:flex;align-items:center}
+.row .tx{line-height:var(--alh,1.2)}
+.row.concl{min-height:64px;height:64px;background:#b3261e;color:#fff;clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,22px 100%,0 50%);justify-content:center;font-size:44px;font-weight:800}
+/* 封面: 深墨青满铺 + 金眉题 + 大标题 + 金线 */
+.slide.cover{background:#0f1d33;padding:0}
+.cover .in{position:absolute;left:120px;top:200px;color:#fff}
+.cover .eyebrow{color:#e8b45a;font-size:40px;letter-spacing:6px}
+.cover h1{font-size:104px;line-height:1.15;margin-top:24px}
+.cover h1 em{font-style:normal;color:#7fd4c1}
+.cover .rule{width:520px;height:3px;background:#e8b45a;margin:36px 0}
+.cover .sub{font-size:40px;color:#cfd8e3}
+html.still *{animation:none!important;transition:none!important}
+#testpanel{position:absolute;left:72px;top:60px;z-index:99;background:#fff;border:2px solid #0e5a54;padding:16px;font-size:24px;max-width:900px;display:none}
+#testpanel.on{display:block}
+</style></head><body>
+<div id="stage" data-scale="1">
+  <div id="progtrack"></div><div id="prog"></div>
+  <div id="top"><div id="badge">9</div><div id="kind">选择题 · 3 分</div><div id="stname">原题</div></div>
+  <div id="bot"><b>01</b><span>/ 04</span></div>
+
+  <section class="slide cover on" data-i="0" data-focus="cover"><div class="in">
+    <div class="eyebrow">2026—2027 学年第一学期</div>
+    <h1>数学学科素养监测<br><em>课堂讲评</em></h1>
+    <div class="rule"></div><div class="sub">范围：示例题 · 共 4 屏</div>
+  </div>
+  </section>
+
+  <section class="slide" data-i="1" data-focus="q" data-qn="9"><div class="ghost">9</div>
+    <div class="card" data-lock="stem" data-cardkey="k9">9．示例题干：函数 y 随 x 增大而减小，求 x 范围（　）<br>A．x&lt;−1　　B．−1&lt;x&lt;0　　C．0&lt;x&lt;2　　D．x&gt;1</div>
+    <div class="figbox" style="width:740px;height:640px"><svg viewBox="0 0 740 640" width="740" height="640"><line x1="60" y1="320" x2="700" y2="320" stroke="#0f1d33" stroke-width="5"/><path d="M120 80 Q 360 560 640 120" fill="none" stroke="#1565c0" stroke-width="5"/></svg></div>
+    <div class="cap">原图：不加辅助线</div>
+  </section>
+
+  <section class="slide" data-i="2" data-focus="fig" data-qn="9"><div class="ghost">9</div>
+    <div class="card" data-lock="stem" data-cardkey="k9">9．示例题干：函数 y 随 x 增大而减小，求 x 范围（　）<br>A．x&lt;−1　　B．−1&lt;x&lt;0　　C．0&lt;x&lt;2　　D．x&gt;1</div>
+    <div class="cond"><span class="chip">已知</span><span>图象开口向下 · 对称轴 x=1</span><span class="chip ask">求</span><span>同时减小的 x 范围</span></div>
+    <div class="figbox" style="width:740px;height:560px"><svg viewBox="0 0 740 560" width="740" height="560"><line x1="60" y1="280" x2="700" y2="280" stroke="#0f1d33" stroke-width="5"/><path d="M120 60 Q 360 500 640 100" fill="none" stroke="#1565c0" stroke-width="5"/><line x1="360" y1="40" x2="360" y2="520" stroke="#96620a" stroke-width="6" stroke-dasharray="14 10"/></svg></div>
+    <div class="cap">示意：金色虚线为辅助线（只进讲解态）</div>
+  </section>
+
+  <section class="slide" data-i="3" data-focus="ans" data-qn="9"><div class="ghost">9</div>
+    <div class="card" data-lock="stem" data-cardkey="k9">9．示例题干：函数 y 随 x 增大而减小，求 x 范围（　D　）</div>
+    <div class="col1" style="--afs:48px;--alh:1.60;--agap:14px">
+      <div class="row"><span class="tx">解：开口向下，对称轴 x=1，</span></div>
+      <div class="row"><span class="tx">∴ x&gt;1 时 y 随 x 增大而减小；</span></div>
+      <div class="row"><span class="tx">反比例两支在各象限随 x 增大而减小；</span></div>
+      <div class="row concl">∴ 选 D．（3分）</div>
+    </div>
+  </section>
+  <div id="testpanel"></div>
+</div>
+<script id="meta" type="application/json">[
+ {"q":"封面","st":"封面","kind":"封面","focus":"cover"},
+ {"q":"第9题","st":"原题","kind":"选择题","focus":"q"},
+ {"q":"第9题","st":"讲解","kind":"选择题","focus":"fig"},
+ {"q":"第9题","st":"答案","kind":"选择题","focus":"ans"}
+]</script>
+<script>
+(function(){
+const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const stage=$('#stage'), slides=$$('.slide'), N=slides.length;
+const META=JSON.parse($('#meta').textContent);
+const STILL=/[#&]still=1/.test(location.hash); if(STILL) document.documentElement.classList.add('still');
+let cur=0, lastNav=0;
+function fit(){const sc=Math.min(innerWidth/1920,innerHeight/1080);stage.dataset.scale=sc;stage.style.transform='translate(-50%,-50%) scale('+sc+')';}
+addEventListener('resize',fit); fit();
+function apply(i){cur=Math.max(0,Math.min(N-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('on',k===cur));
+  const m=META[cur];
+  $('#badge').textContent=(m.q.match(/\d+/)||['·'])[0]; $('#kind').textContent=m.kind+(m.score?' · '+m.score:'');
+  $('#stname').textContent=m.st; $('#bot').innerHTML='<b>'+String(cur+1).padStart(2,'0')+'</b><span>/ '+String(N).padStart(2,'0')+'</span>';
+  $('#prog').style.width=(1920*cur/(N-1))+'px';
+  const b=slides[cur].querySelector('.col1'); if(b) fitAns(b,slides[cur]);
+}
+/* 先字号后行距: 48/46/44 阶梯, 再行距阶梯实测收敛; 固定槽不动 */
+function fitAns(box,s){
+  const host=box.parentElement, sc=+stage.dataset.scale||1;
+  let pick=44;
+  for(const fs of [48,46,44]){box.style.setProperty('--afs',fs+'px');
+    if(box.scrollHeight<=box.clientHeight+1){pick=fs;break;}}
+  box.style.setProperty('--afs',pick+'px');
+  const baseG=8, topG=14, ladder=[1.60,1.50,1.44,1.38,1.32,1.26,1.20];
+  const fits=()=>{const hr=host.getBoundingClientRect();
+    const rr=$$('.row',box).map(r=>r.getBoundingClientRect()).filter(r=>r.height>0);
+    if(!rr.length)return true;
+    if(rr[0].top<hr.top+16*sc-0.5)return false;
+    if(rr[rr.length-1].bottom>hr.bottom-16*sc+0.5)return false;
+    for(let k=1;k<rr.length;k++)if(rr[k].top<rr[k-1].bottom+2*sc-0.5)return false;
+    return box.scrollHeight<=box.clientHeight+1;};
+  let ca=1.2,cg=baseG;
+  outer: for(const a of ladder){for(let g=topG;g>=baseG;g--){box.style.setProperty('--alh',String(a));box.style.setProperty('--agap',g+'px');if(fits()){ca=a;cg=g;break outer;}}}
+  box.style.setProperty('--alh',String(ca));box.style.setProperty('--agap',cg+'px');
+}
+/* 翻页笔: keyup 松手翻页 + 160ms 去抖 + 首末钳制 */
+function go(d){const t=Date.now();if(t-lastNav<160)return;lastNav=t;apply(cur+d);}
+document.addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='F5'||e.key==='F11'){e.preventDefault();}});
+document.addEventListener('keyup',e=>{
+  if(e.key==='PageDown'||e.key==='ArrowRight')go(1);
+  else if(e.key==='PageUp'||e.key==='ArrowLeft')go(-1);
+});
+const hm=/#s=(\d+)/.exec(location.hash); apply(hm?Math.min(N-1,+hm[1]):0);
+/* 内嵌 #test 最小脚手架: 断言读真实值 */
+window.__runTests=async function(){
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)); const res=[];
+  const ok=(n,c,x)=>res.push({ok:!!c,n:n,extra:x||''});
+  const tap=k=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));document.dispatchEvent(new KeyboardEvent('keyup',{key:k,bubbles:true}));};
+  ok('V1 屏数=meta', slides.length===META.length, slides.length+'/'+META.length);
+  let hidden=0;
+  for(let i=0;i<N;i++){apply(i);await sleep(120);
+    hidden+=$$('.card,.figbox,.row,.cap',slides[i]).filter(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return c.visibility==='hidden'||parseFloat(c.opacity)<0.3||r.width<3;}).length;}
+  ok('V2 进屏全显(压暗态除外按焦点判)', hidden===0, 'hidden='+hidden);
+  apply(0);await sleep(180);tap('PageDown');await sleep(180);ok('V3 一按一屏',cur===1,'cur='+cur);
+  tap('PageUp');await sleep(180);ok('V4 回退钳制',cur===0,'cur='+cur);
+  const fail=res.filter(r=>!r.ok); window.__testReport={pass:res.length-fail.length,fail:fail.length,items:res};
+  const p=$('#testpanel');p.classList.add('on');p.innerHTML='<h3>自测 '+window.__testReport.pass+'/'+res.length+'</h3>'+res.map(r=>(r.ok?'✓ ':'✗ ')+r.n+' '+r.extra).join('<br>');
+  return window.__testReport;
+};
+if(location.hash==='#test') addEventListener('load',()=>setTimeout(()=>window.__runTests(),400));
+})();
+</script></body></html>
